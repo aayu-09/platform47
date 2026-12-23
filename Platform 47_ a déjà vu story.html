@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Platform 47: a déjà vu story</title>
+<meta name="claude:search" content="A retro pixel-art story game about déjà vu. Walk through five levels, answer personal questions, and learn why the feeling happens while the story tries to stir it in you.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:#1b2238;color:#e8e3d3;font:17px/1.5 'Pixelify Sans',monospace}
+main{max-width:720px;margin:auto;padding:12px}
+h1{font-size:1.2rem;margin:0 0 8px;font-weight:400}
+canvas{width:100%;image-rendering:pixelated;border:3px solid #e2a84b;display:block;cursor:pointer;touch-action:manipulation}
+#box{background:#10162a;border:3px solid #6f86a8;padding:12px;margin-top:10px;min-height:150px}
+#text{margin:0 0 10px;white-space:pre-line}
+button,input{font:inherit;padding:8px 12px;margin:4px 6px 0 0;border:2px solid #e2a84b;background:#1b2238;color:#e8e3d3}
+button:hover,button:focus-visible{background:#e2a84b;color:#10162a}
+input{width:min(100%,260px)}
+</style></head><body><main>
+<h1>Platform 47</h1>
+<canvas id="c" width="320" height="180" aria-label="Game scene. Tap or use arrow keys to walk."></canvas>
+<div id="box"><p id="text" aria-live="polite"></p><div id="ui"></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),g=$('c').getContext('2d');
+const P={name:'traveller',col:'#c8504a',colName:'red',food:'chai',place:'the old lane',thing:'your keys'};
+let px=20,target=20,scene='dream',level=0,goal=null,onArrive=null,t=0,ac;
+function note(f,d=0){try{ac=ac||new AudioContext();const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+d;o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.07,s);v.gain.exponentialRampToValueAtTime(.001,s+.5);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+.5)}catch(e){}}
+const tune=()=>[392,523,466].forEach((f,i)=>note(f,i*.32));
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
+const T=(s,x,y,c='#fff',n=8)=>{g.fillStyle=c;g.font=n+"px 'Pixelify Sans',monospace";g.textAlign='center';g.fillText(s,x,y)};
+function person(x,y,c,walk){const s=walk&&(t>>3)%2?2:0;R(x-3,y-24,7,7,'#c9956b');R(x-3,y-26,7,3,'#22160f');R(x-4,y-17,9,11,c);R(x-3,y-6,3,6-s,'#222');R(x+1,y-6,3,4+s,'#222')}
+/* One layout, three disguises: dream, street (level 2), platform (level 5) */
+function layout(k){
+ const night=k==='dream';
+ R(0,0,320,140,night?'#11172b':k==='street'?'#86a9b8':'#3a3355');
+ R(0,140,320,40,k==='street'?'#5b554f':'#33303a');
+ R(38,55,3,85,'#20242c');R(32,48,15,9,'#ffd980');
+ R(90,70,62,70,k==='street'?'#a9664d':'#4a5266');R(98,82,46,18,'#e8e3d3');
+ T(k==='street'?'SHOP 47':k==='platform'?'PLATFORM 47':'47',121,94,'#222');
+ R(176,122,38,4,'#6b4a2f');R(180,126,3,14,'#6b4a2f');R(207,126,3,14,'#6b4a2f');
+ R(238,45,3,95,'#20242c');g.fillStyle='#eee';g.beginPath();g.arc(240,45,11,0,7);g.fill();R(240,38,1,8,'#000');R(240,45,6,1,'#000');
+ R(272,82,28,58,night?'#2a3150':P.col);R(294,110,3,3,'#ffd980');
+ R(200,135,6,5,'#d8d2c0'); /* a paper boat, never mentioned */
+ person(62,140,night?'#555d77':P.col);
+}
+function draw(){
+ t++;const d=target-px;if(Math.abs(d)>1.5)px+=Math.sign(d)*1.6;else if(onArrive&&goal!==null&&Math.abs(px-goal)<14){const f=onArrive;onArrive=null;f()}
+ if(scene==='dream'||scene==='street'||scene==='platform')layout(scene);
+ else if(scene==='room'){R(0,0,320,140,'#6d5a63');R(0,140,320,40,'#4a3428');R(30,40,60,45,'#1d2a4a');R(58,40,3,45,'#ddd');R(110,120,70,20,'#8a3f45');R(110,108,20,14,'#e8e3d3');R(230,85,40,55,'#5d4030');R(240,76,6,9,'#d8d2c0');T('47',60,32,'#fff')}
+ else if(scene==='stall'){R(0,0,320,140,'#d98e5f');R(0,140,320,40,'#6a5142');R(120,60,100,8,'#8c2f2f');R(124,68,4,72,'#3b2a20');R(212,68,4,72,'#3b2a20');R(128,108,84,32,'#7a5233');T(P.food.slice(0,16).toUpperCase(),170,82,'#22160f',10);person(170,108,'#e8e3d3');for(let i=0;i<3;i++)R(150+i*4,100-((t/3+i*7)%20),2,2,'#fff8')}
+ else{R(0,0,320,140,'#7fae9a');R(0,140,320,40,'#4f7a45');[40,140,285].forEach(x=>{R(x,80,8,60,'#5d4030');R(x-18,50,44,40,'#2f6149')});R(195,100,4,40,'#555');R(235,100,4,40,'#555');R(195,100,44,3,'#555');R(215,103,2,22,'#999');R(208,124,16,3,P.col);T(P.place.slice(0,24),217,45,'#10231a')}
+ if(scene!=='dream')person(px,160,'#3f6fb5',Math.abs(d)>1.5);else person(px,160,'#222a45',Math.abs(d)>1.5);
+ if(goal!==null&&onArrive){R(goal-2,148+Math.sin(t/8)*3,5,5,'#ffe27a')}
+ if(scene==='dream'||scene==='street')for(let i=0;i<60;i++)R((i*53+t)%320,(i*31+t*4)%180,1,4,'#b8c8e855');
+ requestAnimationFrame(draw)
+}
+$('c').onclick=e=>{const r=e.target.getBoundingClientRect();target=Math.max(8,Math.min(312,(e.clientX-r.left)*320/r.width))};
+onkeydown=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')target=Math.max(8,px-24);if(e.key==='ArrowRight')target=Math.min(312,px+24)};
+function ui(text,buttons=[]){$('text').textContent=text;$('ui').innerHTML='';buttons.forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{note(660);f()};$('ui').appendChild(b)})}
+function talk(lines,done){let i=0;const n=()=>ui(lines[i],[['Next',()=>++i<lines.length?n():done()]]);n()}
+function ask(q,done){ui(q);const i=document.createElement('input');i.maxLength=30;i.setAttribute('aria-label',q);const b=document.createElement('button');b.textContent='Answer';b.onclick=()=>{if(i.value.trim()){tune();done(i.value.trim())}};i.onkeydown=e=>{if(e.key==='Enter')b.click()};$('ui').append(i,b)}
+function go(s,x,msg,f){scene=s;px=20;target=20;goal=x;ui(msg+'\n\n(Tap the scene or use ← → to reach the yellow light.)');onArrive=()=>{goal=null;f()}}
+
+function start(){scene='dream';ui('Headphones help. Your answers stay on this screen and are not saved or sent anywhere.',[['Begin',()=>{tune();go('dream',240,'Rain. A dark platform you can’t quite see. A clock.',()=>talk(['Stranger: “You’ve done this before, haven’t you?”','Your chest tightens. The rain, the clock, those three notes… You KNOW this moment. But you have never been here.','You wake up.'],one))}]])}
+function one(){go('room',250,'Level 1: Your room. A folded paper sits on the shelf.',()=>talk(['The note says: “That feeling has a name. Déjà vu, French for ‘already seen’.”','It is a strong sense of familiarity about something you know should be new. Familiar, yet you can’t say from where.'],()=>ask('The note asks: what is your name?',v=>{P.name=v;talk([`Below the question, in old ink, is one word: “Good.” Put the note away, ${v}.`],two)})))}
+function two(){go('street',285,`Level 2: ${P.name}, step into the rain. Find the door.`,()=>talk(['Shopkeeper: “When does it happen? Mostly to the young, roughly 15 to 25. It gets rarer with age.”','“Around two in three people report it. Tiredness, stress and travel seem to make it more likely.”'],()=>{ui('“The door needs paint. Which colour feels like you?”',[['Red','#c8504a'],['Teal','#2f9c95'],['Mustard','#d9a233'],['Violet','#8a62b5']].map(([n,c])=>[n,()=>{P.col=c;P.colName=n.toLowerCase();tune();talk([`The door turns ${P.colName}. It looks as if it was always meant to.`],three)}]))}))}
+function three(){go('stall',150,'Level 3: A stall by the road. Someone is waiting for your order.',()=>talk(['Vendor: “Why does it happen? One strong idea: a new scene is arranged like an old one.”','“Your brain matches the shape and says ‘familiar!’ but fails to fetch the old memory. Experiments in virtual reality support this.”'],()=>ask('“What food or drink feels like home?”',v=>{P.food=v;talk([`He doesn’t ask how you like it. “${v}. Same as last time.”`,'You have never ordered here. Have you?'],four)})))}
+function four(){ui('Level 4 is about a memory.');ask('Name a place where you played or felt happy as a child.',v=>{P.place=v;go('park',215,`A sign on a tree reads “${v}”. An empty swing is moving.`,()=>talk(['Child: “Your brain checks its own memories. Déjà vu may be that checker noticing a false ‘I know this!’”','“So it is often a sign the checker works. But if it comes very often, or with confusion, odd smells or blackouts, see a doctor. It can be linked to seizures.”'],()=>ask('“What small thing do you usually carry with you?”',w=>{P.thing=w;talk([`The child nods. “Don’t leave ${w} on the bench this time.”`],five)})))})}
+function five(){go('platform',240,'Level 5: The last train. Walk to the clock.',()=>{tune();talk([`Stranger: “${P.name}. ${P.colName[0].toUpperCase()+P.colName.slice(1)} suits you. It always did.”`,`“Your ${P.food} is getting cold. ${P.place} is two stops away. And you still have ${P.thing}.”`,'The rain stops. You know what he will ask next.'],()=>ui('“You’ve done this before, haven’t you?”',[['Yes, I felt it',()=>reveal('Then you caught it.')],['Almost',()=>reveal('That half-feeling is the edge of it.')],['No',()=>reveal('Fair. It can’t be summoned on command.')]]))})}
+function reveal(a){talk([`${a}\n\nHere is what the game did to you.`,'The dream, the rainy street and this platform share one layout: lamp, sign, bench, clock, door. Only the disguise changed.','The number 47, a three-note tune and the question “done this before?” kept returning. A paper boat sat under the bench in all three scenes.','Your answers came back in a stranger’s mouth. That part is ordinary memory, because you know where it came from. True déjà vu is when familiarity arrives and the source doesn’t.','So next time it happens: your brain has probably matched a pattern and lost the label. Enjoy the strange second.'],()=>ui(`The end. Safe journey, ${P.name}.`,[['Play again',()=>location.reload()]]))}
+start();draw();
+</script></body></html>
